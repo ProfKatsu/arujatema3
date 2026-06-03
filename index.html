@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engenharia da Comunicação - O Jogo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .blueprint-bg {
+            background-image: 
+                linear-gradient(rgba(30, 58, 138, 0.9), rgba(30, 58, 138, 0.9)),
+                linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 100% 100%, 20px 20px, 20px 20px;
+            background-position: center;
+        }
+        main {
+            flex: 1;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <main class="flex items-center justify-center p-4">
+        <div id="app-container" class="w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden relative">
+            
+            <!-- TELA INICIAL -->
+            <div id="start-screen" class="blueprint-bg text-white p-12 text-center">
+                <h1 class="text-4xl font-bold mb-4">Engenharia da Comunicação</h1>
+                <h2 class="text-xl font-light mb-8">O Desafio do Administrador</h2>
+                <p class="mb-8 text-blue-100 max-w-xl mx-auto">
+                    Você acaba de ser contratado pela MegaCorp. Suas decisões de comunicação afetarão a produtividade, a imagem da empresa e sua carreira. Analise o contexto, o público e o canal antes de enviar qualquer mensagem!
+                </p>
+                <button onclick="startGame()" class="bg-white text-blue-900 font-bold py-3 px-8 rounded-full hover:bg-blue-50 transition shadow-lg transform hover:scale-105">
+                    Iniciar Expediente
+                </button>
+            </div>
+
+            <!-- TELA DO JOGO -->
+            <div id="game-screen" class="hidden p-8">
+                <div class="flex justify-between items-center border-b pb-4 mb-6">
+                    <div>
+                        <span class="text-sm text-gray-500 uppercase tracking-wider font-semibold">Situação <span id="current-q-num">1</span> de <span id="total-q-num">4</span></span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-sm text-gray-500 uppercase tracking-wider font-semibold">Reputação: <span id="score-display" class="text-blue-600 font-bold">0</span></span>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold text-gray-700 mb-2">Contexto Extralinguístico:</h3>
+                    <div id="context-tags" class="flex flex-wrap gap-2 mb-4">
+                        <!-- Tags inseridas via JS -->
+                    </div>
+                    <p id="scenario-text" class="text-gray-600 text-lg leading-relaxed border-l-4 border-blue-500 pl-4 bg-gray-50 p-4 rounded-r-lg">
+                        <!-- Cenário inserido via JS -->
+                    </p>
+                </div>
+
+                <h3 class="text-md font-bold text-gray-700 mb-4">Como você procede?</h3>
+                <div id="options-container" class="space-y-3">
+                    <!-- Botões inseridos via JS -->
+                </div>
+            </div>
+
+            <!-- TELA FINAL -->
+            <div id="end-screen" class="hidden p-12 text-center bg-gray-50">
+                <div id="final-icon" class="text-6xl mb-4">🏆</div>
+                <h2 id="final-title" class="text-3xl font-bold text-gray-800 mb-4">Avaliação de Desempenho Concluída</h2>
+                <p id="final-message" class="text-lg text-gray-600 mb-8 max-w-lg mx-auto">
+                    <!-- Mensagem inserida via JS -->
+                </p>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-100 inline-block mb-8">
+                    <p class="text-sm text-gray-500 uppercase tracking-widest mb-1">Pontuação Final</p>
+                    <p id="final-score" class="text-4xl font-black text-blue-600">0/0</p>
+                </div>
+                <br>
+                <button onclick="startGame()" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full hover:bg-blue-700 transition shadow-md">
+                    Jogar Novamente
+                </button>
+            </div>
+
+            <!-- MODAL DE FEEDBACK -->
+            <div id="feedback-modal" class="hidden absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full text-center transform transition-all">
+                    <div id="feedback-icon" class="text-5xl mb-4">✅</div>
+                    <h3 id="feedback-title" class="text-2xl font-bold mb-2">Correto!</h3>
+                    <p id="feedback-text" class="text-gray-600 mb-6">
+                        <!-- Texto do feedback -->
+                    </p>
+                    <button onclick="nextQuestion()" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition">
+                        Continuar
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- RODAPÉ EXIGIDO -->
+    <footer class="w-full text-center p-4 text-sm text-gray-500 mt-auto bg-white border-t border-gray-200">
+        Desenvolvido por Katsusuke Yamazaki Filho
+    </footer>
+
+    <script>
+        // BANCO DE PERGUNTAS E DADOS DO JOGO
+        const questions = [
+            {
+                tags: ["Público: Diretoria", "Canal: E-mail Corporativo", "Objetivo: Relatar Problema"],
+                scenario: "O servidor principal da empresa caiu, paralisando as vendas online. Você precisa informar a Diretoria Executiva sobre a situação.",
+                options: [
+                    {
+                        text: "Escrever: 'Deu ruim galera, o servidor pifou geral. Estamos correndo atrás para arrumar. Falou!'",
+                        correct: false,
+                        feedback: "Inadequado! O vocabulário coloquial ('deu ruim', 'pifou') e o tom informal geram um efeito de sentido de amadorismo e falta de controle perante a alta hierarquia."
+                    },
+                    {
+                        text: "Escrever: 'Prezados Diretores, informamos que o servidor principal apresenta instabilidade, impactando temporariamente as vendas online. A equipe de TI já está atuando para normalizar o sistema em até 2 horas. Manteremos todos atualizados.'",
+                        correct: true,
+                        feedback: "Excelente! Você adequou o vocabulário ao contexto profissional, foi direto, indicou o impacto nos negócios e focou na solução, respeitando o público-alvo."
+                    },
+                    {
+                        text: "Enviar um longo relatório técnico de 15 páginas explicando os códigos de erro do banco de dados.",
+                        correct: false,
+                        feedback: "Inadequado! O objetivo da diretoria é saber o impacto no negócio e a previsão de retorno. Textos excessivamente técnicos ignoram as necessidades desse público-alvo específico."
+                    }
+                ]
+            },
+            {
+                tags: ["Público: RH / Departamento Pessoal", "Canal: Sistema Interno", "Objetivo: Solicitar Férias"],
+                scenario: "Você completou 1 ano de empresa e deseja solicitar suas férias para o mês seguinte.",
+                options: [
+                    {
+                        text: "Mandar um bilhete escrito à mão e deixar na mesa do gerente do RH.",
+                        correct: false,
+                        feedback: "Inadequado. Processos empresariais dependem de registros oficiais (autoria institucional). Um bilhete pode ser perdido e não tem validade legal/processual."
+                    },
+                    {
+                        text: "Preencher o formulário padrão de 'Solicitação de Férias' disponível na Intranet, assinar digitalmente e encaminhar via sistema.",
+                        correct: true,
+                        feedback: "Perfeito! Você utilizou um 'modelo preestabelecido de produção de texto'. No ambiente administrativo, formulários garantem eficiência, clareza e segurança da informação."
+                    },
+                    {
+                        text: "Escrever um e-mail poético e emotivo explicando o quanto você está cansado e precisa ver o mar.",
+                        correct: false,
+                        feedback: "Inadequado. Embora a criatividade seja boa, o ambiente profissional exige objetividade em processos burocráticos. O efeito de sentido gerado é de inadequação ao contexto corporativo."
+                    }
+                ]
+            },
+            {
+                tags: ["Público: Clientes (Público-Geral)", "Canal: Redes Sociais da Empresa", "Objetivo: Responder Reclamação"],
+                scenario: "Um cliente postou no Twitter/X da empresa reclamando que o produto chegou quebrado.",
+                options: [
+                    {
+                        text: "Responder com a conta da empresa: 'Prezado cliente, lamentamos o ocorrido. Por favor, envie uma DM com o número do seu pedido para acionarmos a garantia imediatamente.'",
+                        correct: true,
+                        feedback: "Correto! Você assumiu a 'autoria institucional' (falou pela empresa), manteve um tom empático e direcionou para o canal correto de resolução."
+                    },
+                    {
+                        text: "Responder com a conta da empresa: 'Você com certeza não leu o manual e quebrou sozinho. Não é problema nosso.'",
+                        correct: false,
+                        feedback: "Inaceitável. O tom acusatório destrói a imagem da marca (veículo de divulgação público). O objetivo do texto não foi alcançado e gerou uma crise de imagem."
+                    },
+                    {
+                        text: "Ignorar a mensagem, pois as redes sociais não são canais oficiais do SAC.",
+                        correct: false,
+                        feedback: "Incorreto. Na era digital, as redes sociais SÃO veículos de divulgação e atendimento. Ignorar gera um efeito de sentido de negligência institucional."
+                    }
+                ]
+            },
+            {
+                tags: ["Público: Equipe Operacional", "Canal: Mural do Refeitório", "Objetivo: Avisar sobre nova regra"],
+                scenario: "A empresa adotou uma nova regra obrigatória sobre separação de lixo reciclável. Você precisa criar um cartaz informativo.",
+                options: [
+                    {
+                        text: "Imprimir a lei federal na íntegra, com linguagem jurídica complexa, e colar no mural.",
+                        correct: false,
+                        feedback: "Inadequado. O público-alvo (equipe operacional em pausa para refeição) não terá tempo nem familiaridade com o jargão jurídico. O texto falha em seu objetivo comunicativo."
+                    },
+                    {
+                        text: "Criar um cartaz visual, com frases curtas e diretas ('Plástico no vermelho, Papel no azul'), utilizando imagens ilustrativas.",
+                        correct: true,
+                        feedback: "Excelente! Você adaptou a mensagem às condições de produção (mural = leitura rápida) e ao público-alvo, garantindo que o efeito de sentido seja de instrução clara e fácil."
+                    }
+                ]
+            }
+        ];
+
+        // VARIÁVEIS DE ESTADO DO JOGO
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // ELEMENTOS DO DOM
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const feedbackModal = document.getElementById('feedback-modal');
+        
+        // FUNÇÕES DO JOGO
+        function startGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            
+            document.getElementById('total-q-num').innerText = questions.length;
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestionIndex];
+            
+            // Atualizar cabeçalho
+            document.getElementById('current-q-num').innerText = currentQuestionIndex + 1;
+            document.getElementById('score-display').innerText = score;
+
+            // Atualizar Tags
+            const tagsContainer = document.getElementById('context-tags');
+            tagsContainer.innerHTML = '';
+            q.tags.forEach(tag => {
+                const span = document.createElement('span');
+                span.className = 'bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-1 rounded border border-blue-200';
+                span.innerText = tag;
+                tagsContainer.appendChild(span);
+            });
+
+            // Atualizar Cenário
+            document.getElementById('scenario-text').innerText = q.scenario;
+
+            // Atualizar Opções
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = ''; // Limpar opções anteriores
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 bg-white border-2 border-gray-200 rounded-lg shadow-sm hover:border-blue-500 hover:bg-blue-50 transition duration-200 text-gray-700';
+                btn.innerText = opt.text;
+                // Usando onclick diretamente no elemento criado
+                btn.onclick = function() { checkAnswer(index); };
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex) {
+            const q = questions[currentQuestionIndex];
+            const isCorrect = q.options[selectedIndex].correct;
+            const feedbackText = q.options[selectedIndex].feedback;
+
+            // Atualizar Pontuação
+            if (isCorrect) {
+                score++;
+            }
+
+            // Preparar Modal
+            const modalTitle = document.getElementById('feedback-title');
+            const modalIcon = document.getElementById('feedback-icon');
+            const modalText = document.getElementById('feedback-text');
+
+            if (isCorrect) {
+                modalTitle.innerText = "Decisão Correta!";
+                modalTitle.className = "text-2xl font-bold mb-2 text-green-600";
+                modalIcon.innerText = "✅";
+            } else {
+                modalTitle.innerText = "Decisão Inadequada!";
+                modalTitle.className = "text-2xl font-bold mb-2 text-red-600";
+                modalIcon.innerText = "❌";
+            }
+
+            modalText.innerText = feedbackText;
+            
+            // Mostrar Modal
+            feedbackModal.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            // Esconder modal
+            feedbackModal.classList.add('hidden');
+            
+            // Avançar índice
+            currentQuestionIndex++;
+
+            // Checar se o jogo acabou
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function showEndScreen() {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+
+            document.getElementById('final-score').innerText = `${score} / ${questions.length}`;
+
+            const finalMessage = document.getElementById('final-message');
+            const finalIcon = document.getElementById('final-icon');
+
+            if (score === questions.length) {
+                finalIcon.innerText = "🏆";
+                finalMessage.innerText = "Excelente! Você domina completamente a engenharia da comunicação corporativa. Você sabe ler contextos, entende as hierarquias e domina os modelos pré-estabelecidos. Promoção à vista!";
+            } else if (score >= questions.length / 2) {
+                finalIcon.innerText = "👍";
+                finalMessage.innerText = "Bom trabalho. Você tem uma boa noção de comunicação profissional, mas ainda precisa prestar um pouco mais de atenção ao público-alvo e aos canais de comunicação em algumas situações.";
+            } else {
+                finalIcon.innerText = "📚";
+                finalMessage.innerText = "Atenção ao contexto! Na administração, a forma como falamos é tão importante quanto o que falamos. Revise os conceitos de Efeito de Sentido e tente novamente.";
+            }
+        }
+    </script>
+</body>
+</html>
